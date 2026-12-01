@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>东阿阿胶炮制交互仿真实验室</title>
+<style>
+  :root {
+    --primary: #7c2d12;
+    --primary-light: #9a3412;
+    --bg: #fdf8f5;
+    --card: #ffffff;
+    --text: #292524;
+    --subtext: #57534e;
+    --accent: #d97706;
+    --success: #15803d;
+    --danger: #b91c1c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  body { background-color: var(--bg); color: var(--text); padding: 16px; max-width: 500px; margin: 0 auto; }
+  header { text-align: center; padding: 12px 0 18px; border-bottom: 2px solid #fed7aa; margin-bottom: 16px; }
+  header h1 { font-size: 20px; color: var(--primary); font-weight: 700; letter-spacing: 1px; }
+  header p { font-size: 12px; color: var(--subtext); margin-top: 4px; }
+  .card { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(124, 45, 18, 0.06); border: 1px solid #ffedd5; }
+  .section-title { font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 12px; display: flex; align-items: center; }
+  .section-title::before { content: ""; display: inline-block; width: 4px; height: 14px; background: var(--accent); border-radius: 2px; margin-right: 8px; }
+  
+  /* 临床情境任务 */
+  .task-box { background: #fff7ed; border-left: 4px solid var(--accent); padding: 10px 12px; font-size: 13px; line-height: 1.5; border-radius: 0 8px 8px 0; }
+  .task-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+  .task-tab { flex: 1; padding: 8px; font-size: 12px; text-align: center; border-radius: 6px; border: 1px solid #fdba74; background: #fff; color: var(--primary); cursor: pointer; font-weight: 600; }
+  .task-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  /* 虚拟仿真视觉舱 */
+  .sim-stage { height: 170px; background: radial-gradient(circle, #44403c 0%, #1c1917 100%); border-radius: 10px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 12px; }
+  .pot-sand { position: absolute; bottom: 0; width: 100%; height: 45px; transition: background 0.4s; }
+  .ejiao-cube { width: 52px; height: 52px; background: #27150c; border-radius: 6px; transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); box-shadow: inset 0 0 10px rgba(255,255,255,0.2), 0 4px 12px rgba(0,0,0,0.5); z-index: 2; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.85); font-size: 11px; text-align: center; font-weight: bold; }
+  .status-badge { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.6); color: #fde68a; font-size: 11px; padding: 3px 8px; border-radius: 20px; z-index: 3; }
+  .flame-indicator { position: absolute; bottom: 6px; font-size: 12px; color: #fb923c; z-index: 3; font-weight: bold; }
+
+  /* 参数控制 */
+  .control-group { margin-bottom: 14px; }
+  .control-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; font-weight: 600; }
+  .control-label span { color: var(--accent); font-weight: 700; }
+  .radio-group { display: flex; gap: 10px; }
+  .radio-btn { flex: 1; padding: 8px; border: 1.5px solid #e7e5e4; border-radius: 8px; text-align: center; font-size: 13px; cursor: pointer; transition: all 0.2s; }
+  .radio-btn.selected { border-color: var(--primary); background: #fff7ed; color: var(--primary); font-weight: 700; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); height: 6px; background: #e7e5e4; border-radius: 4px; }
+
+  .btn-run { width: 100%; padding: 12px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 10px rgba(124, 45, 18, 0.25); transition: transform 0.1s; }
+  .btn-run:active { transform: scale(0.98); }
+
+  /* 指标与反馈 */
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .metric-item { background: #fafaf9; padding: 10px; border-radius: 8px; border: 1px solid #f5f5f4; }
+  .metric-name { font-size: 11px; color: var(--subtext); }
+  .metric-val { font-size: 16px; font-weight: 700; color: var(--primary); margin-top: 2px; }
+  .feedback-box { margin-top: 12px; padding: 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; display: none; }
+  .feedback-pass { background: #f0fdf4; border: 1px solid #86efac; color: #14532d; }
+  .feedback-warn { background: #fef2f2; border: 1px solid #fca5a5; color: #7f1d1d; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>东阿阿胶炮制交互仿真实验</h1>
+  <p>《临床中药学》第四章 · 炮制“矫味增效与改性”探究</p>
+</header>
+
+<div class="card">
+  <div class="section-title">第一步：选择临床处方挑战</div>
+  <div class="task-tabs">
+    <div class="task-tab active" onclick="selectTask(1, this)">处方A：阴虚肺燥咳嗽</div>
+    <div class="task-tab" onclick="selectTask(2, this)">处方B：阴虚血热吐衄</div>
+  </div>
+  <div class="task-box" id="taskDesc">
+    <strong>临床情境 A：</strong>患者久咳痰少、咽干咯血，脾胃虚弱，无法耐受生阿胶的滋腻与腥臭。请选择合适的辅料与火候进行炮制，使其<strong>质酥易碎、降低滋腻、增强清肺化痰之功</strong>。
+  </div>
+</div>
+
+<div class="card">
+  <div class="section-title">第二步：炮制工艺参数模拟舱</div>
+  <div class="sim-stage">
+    <div class="status-badge" id="stageStatus">待投料（生阿胶丁）</div>
+    <div class="ejiao-cube" id="ejiaoCube">生阿胶丁<br>质坚致密</div>
+    <div class="pot-sand" id="potSand" style="background: #e5e7eb;"></div>
+    <div class="flame-indicator" id="flameText">当前锅温：180℃（中火）</div>
+  </div>
+
+  <div class="control-group">
+    <div class="control-label">1. 选择固体辅料：</div>
+    <div class="radio-group">
+      <div class="radio-btn selected" id="opt-gefen" onclick="selectExcipient('gefen')">蛤粉（白色细粉）</div>
+      <div class="radio-btn" id="opt-puhuang" onclick="selectExcipient('puhuang')">蒲黄（黄色花粉）</div>
+    </div>
+  </div>
+
+  <div class="control-group">
+    <div class="control-label">2. 调节炒制锅温：<span id="tempVal">180 ℃</span></div>
+    <input type="range" id="tempSlider" min="100" max="260" step="10" value="180" oninput="updateSliders()">
+  </div>
+
+  <div class="control-group">
+    <div class="control-label">3. 调节翻炒时间：<span id="timeVal">3.0 分钟</span></div>
+    <input type="range" id="timeSlider" min="1" max="6" step="0.5" value="3.0" oninput="updateSliders()">
+  </div>
+
+  <button class="btn-run" onclick="runSimulation()">🔥 投入阿胶丁开始烫炒</button>
+</div>
+
+<div class="card" id="resultCard" style="display:none;">
+  <div class="section-title">第三步：炮制质量检测与临床评估</div>
+  <div class="metrics">
+    <div class="metric-item">
+      <div class="metric-name">外观与鼓起度</div>
+      <div class="metric-val" id="m-look">--</div>
+    </div>
+    <div class="metric-item">
+      <div class="metric-name">小分子肽溶出率</div>
+      <div class="metric-val" id="m-peptide">--</div>
+    </div>
+    <div class="metric-item">
+      <div class="metric-name">腥臭挥发物去除率</div>
+      <div class="metric-val" id="m-odor">--</div>
+    </div>
+    <div class="metric-item">
+      <div class="metric-name">2025版《药典》判定</div>
+      <div class="metric-val" id="m-status">--</div>
+    </div>
+  </div>
+  <div class="feedback-box" id="feedbackBox"></div>
+</div>
+
+<script>
+  let currentTask = 1;
+  let excipient = 'gefen';
+
+  function selectTask(taskNum, el) {
+    currentTask = taskNum;
+    document.querySelectorAll('.task-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    const desc = document.getElementById('taskDesc');
+    if (taskNum === 1) {
+      desc.innerHTML = '<strong>临床情境 A：</strong>患者久咳痰少、咽干咯血，脾胃虚弱，无法耐受生阿胶的滋腻与腥臭。请选择合适的辅料与火候进行炮制，使其<strong>质酥易碎、降低滋腻、增强清肺化痰之功</strong>。';
+    } else {
+      desc.innerHTML = '<strong>临床情境 B：</strong>患者阴虚火旺、咳血衄血（流鼻血），急需止血而不留瘀。请选择合适的辅料与火候进行炮制，使其<strong>降低滋腻、增强止血安络之效</strong>。';
+    }
+    document.getElementById('resultCard').style.display = 'none';
+  }
+
+  function selectExcipient(type) {
+    excipient = type;
+    document.getElementById('opt-gefen').classList.toggle('selected', type === 'gefen');
+    document.getElementById('opt-puhuang').classList.toggle('selected', type === 'puhuang');
+    const sand = document.getElementById('potSand');
+    sand.style.background = type === 'gefen' ? '#e5e7eb' : '#eab308';
+  }
+
+  function updateSliders() {
+    const temp = document.getElementById('tempSlider').value;
+    const time = parseFloat(document.getElementById('timeSlider').value).toFixed(1);
+    document.getElementById('tempVal').innerText = temp + ' ℃';
+    document.getElementById('timeVal').innerText = time + ' 分钟';
+    let fireLevel = temp < 150 ? '文火' : (temp <= 200 ? '中火' : '武火');
+    document.getElementById('flameText').innerText = `当前锅温：${temp}℃（${fireLevel}）`;
+  }
+
+  function runSimulation() {
+    const temp = parseInt(document.getElementById('tempSlider').value);
+    const time = parseFloat(document.getElementById('timeSlider').value);
+    const cube = document.getElementById('ejiaoCube');
+    const status = document.getElementById('stageStatus');
+    const resultCard = document.getElementById('resultCard');
+    const fb = document.getElementById('feedbackBox');
+
+    resultCard.style.display = 'block';
+    fb.style.display = 'block';
+
+    // 最佳工艺区间：温度 170-200℃，时间 2.5-4.0 分钟
+    const isTempGood = temp >= 170 && temp <= 200;
+    const isTimeGood = time >= 2.5 && time <= 4.0;
+    const isUnder = temp < 170 || time < 2.5;
+    const isOver = temp > 200 || time > 4.0;
+
+    let excipientMatch = (currentTask === 1 && excipient === 'gefen') || (currentTask === 2 && excipient === 'puhuang');
+
+    if (isOver) {
+      // 焦化碳化
+      cube.style.width = '78px';
+      cube.style.height = '78px';
+      cube.style.borderRadius = '50%';
+      cube.style.background = '#09090b';
+      cube.innerHTML = '焦糊碳化<br>内部焦黑';
+      status.innerText = '炮制失败：火候太过';
+      document.getElementById('m-look').innerText = '表面焦黑，苦味重';
+      document.getElementById('m-peptide').innerText = '31.2%（蛋白变性破坏）';
+      document.getElementById('m-odor').innerText = '98%（产生焦糊气）';
