@@ -197,3 +197,92 @@
 
     btn.disabled = true;
     btn.textContent = '⏳ 正在高温翻炒烫制中...';
+status.textContent = '烫炒翻动中...';
+cube.classList.add('stirring');
+setTimeout(() => {
+cube.classList.remove('stirring');
+btn.disabled = false;
+btn.textContent = '🔥 重新投入阿胶丁烫炒';
+evaluateResult(temp, time);
+}, 1000);
+}
+function evaluateResult(temp, time) {
+const cube = document.getElementById('ejiaoCube');
+const status = document.getElementById('stageStatus');
+const resultCard = document.getElementById('resultCard');
+const feedbackBox = document.getElementById('feedbackBox');
+resultCard.style.display = 'block';
+feedbackBox.style.display = 'block';
+// 最佳工艺窗口：温度 180-210℃，时间 2.5-4.0 分钟
+const isTempOk = temp >= 180 && temp <= 210;
+const isTimeOk = time >= 2.5 && time <= 4.0;
+const isOvercooked = temp > 210 || (temp >= 200 && time > 4.0);
+const isUndercooked = temp < 180 || time < 2.5;
+const targetExcipient = currentTask === 1 ? 'gefen' : 'puhuang';
+const isExcipientRight = excipient === targetExcipient;
+let lookText = '', peptideText = '', odorText = '', statusText = '', advice = '';
+let isPass = false;
+if (isOvercooked) {
+cube.style.transform = 'scale(1.1)';
+cube.style.background = '#09090b';
+cube.style.borderRadius = '10px';
+cube.innerHTML = '焦黑炭化
+黏结焦糊';
+status.textContent = '炮制失败：火候太过';
+lookText = '表面焦黑，内部炭化';
+peptideText = '41.2%（严重破坏）';
+odorText = '96%（伴焦糊异味）';
+statusText = '❌ 不合格（过火）';
+advice = '失败原因分析：锅温过高或炒制时间过长，导致胶原蛋白过度热解炭化，有效小分子肽大量破坏，且产生焦苦味，不符合药典标准。建议将锅温控制在 180~210℃（中火），时间 2.5~4.0 分钟。';
+} else if (isUndercooked) {
+cube.style.transform = 'scale(1.05)';
+cube.style.background = '#3f2212';
+cube.innerHTML = '未完全鼓起
+内有硬心';
+status.textContent = '炮制欠佳：火候不足';
+lookText = '部分微鼓，质地仍坚';
+peptideText = '58.5%（溶出不足）';
+odorText = '45%（仍有明显腥气）';
+statusText = '❌ 不合格（不及）';
+advice = '失败原因分析：温度偏低或翻炒时间太短，辅料热量未能充分传导至阿胶内部，导致胶块未能充分膨胀成珠，内部仍有“硬心”，滋腻与腥臭味未除尽。';
+} else {
+// 火候达标（鼓起成珠，质酥易碎）
+cube.style.transform = 'scale(1.38)';
+cube.style.borderRadius = '50%';
+if (excipient === 'gefen') {
+cube.style.background = '#d6c7b2';
+cube.style.color = '#44403c';
+cube.innerHTML = '蛤粉炒阿胶
+鼓起成圆珠';
+} else {
+cube.style.background = '#b45309';
+cube.style.color = '#fef3c7';
+cube.innerHTML = '蒲黄炒阿胶
+鼓起成圆珠';
+}
+status.textContent = '炮制完成：鼓起成珠';
+lookText = '鼓起成圆珠，质酥易碎';
+peptideText = '89.4%（高效溶出）';
+odorText = '92%（腥臭基本消除）';
+if (isExcipientRight) {
+isPass = true;
+statusText = '✅ 符合药典标准';
+if (currentTask === 1) {
+advice = '炮制成功！选用蛤粉烫炒，火候精准。蛤粉味咸性寒，能清肺化痰，与阿胶协同增效；同时高温使阿胶膨化酥脆，降低滋腻之性、矫除腥臭，完全契合“阴虚肺燥咳嗽”患者的临床需求！';
+} else {
+advice = '炮制成功！选用蒲黄烫炒，火候精准。蒲黄性平善止血化瘀，炒制后不仅使阿胶质酥易碎、降低滋腻，更显著增强其止血安络而不留瘀的功效，完美契合“阴虚血热吐衄”临床需求！';
+}
+} else {
+statusText = '⚠️ 工艺合格但辨证不符';
+const rightName = currentTask === 1 ? '蛤粉（清肺化痰）' : '蒲黄（止血安络）';
+advice = <strong>辨证提示：</strong>你的温度与时间控制非常精准，阿胶已成功膨化酥脆；但辅料选择与当前临床处方不匹配。针对本病例，临床应选用<strong>${rightName}</strong>进行烫炒。;
+}
+}
+document.getElementById('m-look').textContent = lookText;
+document.getElementById('m-peptide').textContent = peptideText;
+document.getElementById('m-odor').textContent = odorText;
+document.getElementById('m-status').textContent = statusText;
+feedbackBox.className = 'feedback-box ' + (isPass ? 'feedback-pass' : 'feedback-warn');
+feedbackBox.innerHTML = advice;
+resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
